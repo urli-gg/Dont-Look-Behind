@@ -64,6 +64,7 @@ internal static partial class HotelSmoke
         Application.logMessageReceived += Watch;
         var tests = new Stack<IEnumerator>();
         tests.Push(Exercise());
+        tests.Push(ExerciseElectricalFault());
         tests.Push(ExerciseXr());
         while (tests.Count > 0)
         {
@@ -101,6 +102,36 @@ internal static partial class HotelSmoke
         Debug.Log("HOTEL SMOKE PASS · elevator, rooms, clues, real collision and debris, sound, gaze, keypad, victory, capture, restart.");
         SessionState.EraseBool(Enabled);
         EditorApplication.Exit(0);
+    }
+
+    private static IEnumerator ExerciseElectricalFault()
+    {
+        var director = Find<HorrorEventDirector>();
+        var faults = director.beats.Where(beat => beat.effect == HorrorEventDirector.Effect.VoltageSag).ToArray();
+        var knocks = director.beats.Where(beat => beat.effect == HorrorEventDirector.Effect.WallKnock).ToArray();
+        Check(faults.Length == 2 && faults.All(beat => director.lighting.CanSag(beat.fixture)) &&
+            knocks.Length == 2 && knocks.All(beat => beat.marker != null) &&
+            director.ballast != null && director.wallTap != null, "Hotel detail clips, lamps and room markers resolve.");
+
+        // Exercise the normal event scheduler with only one candidate, without waiting for a random walk.
+        var beat = faults[0];
+        var listener = new GameObject("Event selection probe").transform;
+        listener.position = beat.marker.position + Vector3.forward * 2f;
+        director.playerHead = listener;
+        director.beats = new[] { beat };
+        director.tension.Begin();
+        director.Begin();
+        yield return Await(() => director.EventsPlayed == 1, 8f);
+        var emitter = director.soundscape.transform.Find("Hotel detail")?.GetComponent<AudioSource>();
+        Check(emitter != null && emitter.spatialBlend == 1f && emitter.volume < 0.3f &&
+            Vector3.Distance(emitter.transform.position, beat.marker.position) < 0.01f,
+            "The fault uses a low-level spatial emitter at its own fixture.");
+        float rest = director.lighting.fixtures.Single(f => f.light == beat.fixture).level * director.tension.Profile.lightScale;
+        yield return Await(() => beat.fixture.intensity < rest * 0.68f, 3f);
+        yield return Await(() => beat.fixture.intensity > rest * 0.80f, 7f);
+        Check(faults[1].fixture.enabled, "A local sag recovers and the neighboring fixture stays on.");
+        SceneManager.LoadScene("GameScene");
+        yield return Await(() => Find<HotelDesktopControls>().enabled, 5f);
     }
 
     private static IEnumerator Exercise()

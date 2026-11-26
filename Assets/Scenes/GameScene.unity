@@ -36254,9 +36254,75 @@ MonoBehaviour:
     requiresRoom: 0
     burnOut: 0
     duckMix: 1
+  - id: balasto-4
+    effect: 9
+    marker: {fileID: 843278428}
+    sound: {fileID: 0}
+    fixture: {fileID: 843278429}
+    breakable: {fileID: 0}
+    ambientScare: {fileID: 0}
+    door: {fileID: 0}
+    shift: {fileID: 0}
+    offset: {x: 0, y: 0, z: 0}
+    minimumStage: 0
+    minimumDistance: 0
+    maximumDistance: 7
+    requiresRoom: 0
+    burnOut: 0
+    duckMix: 0
+  - id: balasto-5
+    effect: 9
+    marker: {fileID: 1876435964}
+    sound: {fileID: 0}
+    fixture: {fileID: 1876435963}
+    breakable: {fileID: 0}
+    ambientScare: {fileID: 0}
+    door: {fileID: 0}
+    shift: {fileID: 0}
+    offset: {x: 0, y: 0, z: 0}
+    minimumStage: 0
+    minimumDistance: 0
+    maximumDistance: 7
+    requiresRoom: 0
+    burnOut: 0
+    duckMix: 0
+  - id: nudillos-104
+    effect: 10
+    marker: {fileID: 1898005825}
+    sound: {fileID: 0}
+    fixture: {fileID: 0}
+    breakable: {fileID: 0}
+    ambientScare: {fileID: 0}
+    door: {fileID: 0}
+    shift: {fileID: 0}
+    offset: {x: 0, y: 0, z: 0}
+    minimumStage: 0
+    minimumDistance: 1.8
+    maximumDistance: 7
+    requiresRoom: 0
+    burnOut: 0
+    duckMix: 0
+  - id: nudillos-107
+    effect: 10
+    marker: {fileID: 1132802082}
+    sound: {fileID: 0}
+    fixture: {fileID: 0}
+    breakable: {fileID: 0}
+    ambientScare: {fileID: 0}
+    door: {fileID: 0}
+    shift: {fileID: 0}
+    offset: {x: 0, y: 0, z: 0}
+    minimumStage: 0
+    minimumDistance: 1.8
+    maximumDistance: 7
+    requiresRoom: 0
+    burnOut: 0
+    duckMix: 0
   tension: {fileID: 115913219}
   lighting: {fileID: 115913218}
   soundscape: {fileID: 115913217}
+  ballast: {fileID: 8300000, guid: d4091b3eacc441209e3b0b50e2eb1b25, type: 3}
+  wallTap: {fileID: 8300000, guid: 26875b483a244d44b6bd1beaeda220bd, type: 3}
   minimumGap: 5
   maximumGap: 9
   searchRadius: 7

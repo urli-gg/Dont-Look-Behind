@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class HorrorEventDirector : MonoBehaviour
 {
-    public enum Effect { Sound, FaultyLight, Drop, Apparition, Shift, Blackout, Behind, Door, Fall }
+    public enum Effect { Sound, FaultyLight, Drop, Apparition, Shift, Blackout, Behind, Door, Fall, VoltageSag, WallKnock }
 
     [Serializable]
     public class Beat
@@ -33,6 +33,8 @@ public class HorrorEventDirector : MonoBehaviour
     public HorrorTensionDirector tension;
     public NightmareLighting lighting;
     public NightmareSound soundscape;
+    public AudioClip ballast;
+    public AudioClip wallTap;
     [Min(1f)] public float minimumGap = 5f;
     [Min(1f)] public float maximumGap = 9f;
     [Min(1f)] public float searchRadius = 7f;
@@ -95,6 +97,11 @@ public class HorrorEventDirector : MonoBehaviour
             float maximum = beat.maximumDistance > 0f ? beat.maximumDistance : searchRadius;
             if (delta.sqrMagnitude > maximum * maximum || delta.sqrMagnitude < beat.minimumDistance * beat.minimumDistance)
                 continue;
+            if (beat.effect == Effect.VoltageSag && (lighting == null || !lighting.CanSag(beat.fixture)))
+                continue;
+            if (beat.effect == Effect.WallKnock && (Vector3.Dot(playerHead.forward, delta.normalized) > 0.15f ||
+                soundscape == null || !soundscape.AudibleDetail))
+                continue;
             if (beat.effect == Effect.Apparition &&
                 (HotelOptions.ReducedScares || Vector3.Dot(playerHead.forward, delta.normalized) < 0.36f))
                 continue;
@@ -118,6 +125,17 @@ public class HorrorEventDirector : MonoBehaviour
 
         switch (beat.effect)
         {
+            case Effect.VoltageSag:
+                lighting.Sag(beat.fixture, UnityEngine.Random.Range(3.6f, 4.9f));
+                soundscape?.Detail(beat.marker.position, ballast);
+                break;
+            case Effect.WallKnock:
+                soundscape.Detail(beat.marker.position, wallTap);
+                yield return new WaitForSeconds(UnityEngine.Random.Range(0.65f, 1.2f));
+                Vector3 direction = (beat.marker.position - playerHead.position).normalized;
+                if (!reduced && Vector3.Dot(playerHead.forward, direction) < 0.15f)
+                    soundscape.Detail(beat.marker.position, wallTap);
+                break;
             case Effect.FaultyLight when lighting != null:
                 lighting.Disrupt(beat.fixture, reduced ? 1.5f : 2.4f, beat.burnOut);
                 break;

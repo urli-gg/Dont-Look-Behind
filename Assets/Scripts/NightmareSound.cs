@@ -20,6 +20,35 @@ public sealed class NightmareSound : MonoBehaviour
     private float nextSilence;
     private bool captured;
     private float[] pipeRest;
+    private AudioSource detail;
+
+    public bool AudibleDetail => running && tension.Active && !captured && !tension.ExitClimax &&
+        Time.time >= duckUntil && (!tension.creature.isActiveAndEnabled ||
+        (tension.creature.transform.position - tension.playerHead.position).sqrMagnitude > 36f);
+
+    public void Detail(Vector3 at, AudioClip clip)
+    {
+        if (clip == null || !AudibleDetail)
+            return;
+        if (detail == null)
+        {
+            var emitter = new GameObject("Hotel detail");
+            emitter.transform.SetParent(transform, false);
+            detail = emitter.AddComponent<AudioSource>();
+            detail.playOnAwake = false;
+            detail.outputAudioMixerGroup = clueEmitter.outputAudioMixerGroup;
+            detail.spatialBlend = 1f;
+            detail.rolloffMode = AudioRolloffMode.Linear;
+            detail.minDistance = 0.6f;
+            detail.dopplerLevel = 0f;
+            detail.priority = 200;
+        }
+        detail.transform.position = at;
+        detail.maxDistance = Random.Range(8f, 10f);
+        detail.pitch = Random.Range(0.92f, 1.06f);
+        detail.volume = (HotelOptions.ReducedScares ? 0.17f : 0.28f) * tension.Profile.audioScale;
+        detail.PlayOneShot(clip, Random.Range(0.78f, 1f));
+    }
 
     public void Begin()
     {
@@ -38,6 +67,8 @@ public sealed class NightmareSound : MonoBehaviour
     {
         if (!running)
             return;
+        if (detail != null && detail.isPlaying && !AudibleDetail)
+            detail.volume = Mathf.MoveTowards(detail.volume, 0f, Time.deltaTime * 1.5f);
         if (Time.time >= nextSilence)
         {
             if (!tension.ExitClimax)

@@ -21,6 +21,8 @@ public sealed class NightmareLighting : MonoBehaviour
         [NonSerialized] public bool roomVisited;
         [NonSerialized] public bool showingDead;
         [NonSerialized] public float dipUntil;
+        [NonSerialized] public float faultEnd;
+        [NonSerialized] public float faultDuration;
     }
 
     public Fixture[] fixtures;
@@ -55,6 +57,29 @@ public sealed class NightmareLighting : MonoBehaviour
     }
 
     public bool IsBlackout => blackoutActive;
+
+    public bool CanSag(Light lamp)
+    {
+        if (lamp == null || !lamp.enabled || IsBlackout)
+            return false;
+        foreach (var f in fixtures)
+            if (f.light == lamp)
+                return !f.room && !f.emergency && !f.ruined && !f.extinguished && Time.time >= f.dipUntil;
+        return false;
+    }
+
+    public void Sag(Light lamp, float duration)
+    {
+        if (!CanSag(lamp))
+            return;
+        foreach (var f in fixtures)
+            if (f.light == lamp)
+            {
+                f.faultDuration = duration;
+                f.faultEnd = Time.time + duration;
+                return;
+            }
+    }
 
     public void Blackout(float seconds)
     {
@@ -112,11 +137,19 @@ public sealed class NightmareLighting : MonoBehaviour
             {
                 bool nearbyCreature = immediateThreat && (creature.transform.position - position).sqrMagnitude < 13f;
                 float instability = fixture.fault * (nearbyCreature ? 1f : threat * 0.38f);
-                float envelope = Mathf.SmoothStep(0f, 1f, Mathf.PerlinNoise(now * (reduced ? 1.35f : 4.1f), position.z + 32f));
+                float rate = (0.45f + fixture.fault * 0.8f) * (nearbyCreature && !reduced ? 1.35f : 1f);
+                float envelope = Mathf.SmoothStep(0f, 1f, Mathf.PerlinNoise(now * rate, position.z + position.x * 2f + 32f));
                 target *= 1f - instability * envelope * (reduced ? 0.22f : 0.74f);
                 target *= Mathf.Lerp(1f, reduced ? 0.47f : 0.075f, ambianceDip);
                 if (fixture.dipUntil > now)
                     target *= reduced ? 0.65f : 0.23f;
+                if (fixture.faultEnd > now)
+                {
+                    float remaining = fixture.faultEnd - now;
+                    float elapsed = fixture.faultDuration - remaining;
+                    float depth = Mathf.SmoothStep(0f, 1f, Mathf.Min(elapsed / 0.85f, remaining / 1.25f));
+                    target *= Mathf.Lerp(1f, reduced ? 0.62f : 0f, depth);
+                }
                 if (fixture.ruined || fixture.extinguished)
                     target = 0f;
             }

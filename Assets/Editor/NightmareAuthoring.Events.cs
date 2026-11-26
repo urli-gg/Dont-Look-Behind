@@ -91,6 +91,26 @@ internal sealed partial class NightmareAuthoring
         GameObject shape = CreateSilhouette();
         beats.Add(Silhouette("figura-junto-a-107", shape, new Vector3(.94f, 0f, 5.1f), new Vector3(.24f, 0f, .42f), 4.0f, 13f));
         beats.Add(Silhouette("figura-ante-el-cierre", shape, new Vector3(-.28f, 0f, 15.85f), new Vector3(-.42f, 0f, .21f), 5.0f, 15f));
+        director.ballast = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>(Sounds + "/BallastSag.wav");
+        director.wallTap = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>(Sounds + "/MuffledTap.wav");
+        foreach (int index in new[] { 3, 4 })
+        {
+            var lamp = fixtures[index].light;
+            beats.Add(new HorrorEventDirector.Beat
+            {
+                id = "balasto-" + (index + 1), effect = HorrorEventDirector.Effect.VoltageSag,
+                fixture = lamp, marker = lamp.transform, maximumDistance = 7f
+            });
+        }
+        foreach (var room in new[] { ("104", "pared-104"), ("107", "madera-107") })
+        {
+            var wall = beats.Single(beat => beat.id == room.Item2).marker;
+            beats.Add(new HorrorEventDirector.Beat
+            {
+                id = "nudillos-" + room.Item1, effect = HorrorEventDirector.Effect.WallKnock,
+                marker = wall, minimumDistance = 1.8f, maximumDistance = 7f
+            });
+        }
         director.beats = beats.ToArray();
     }
 
