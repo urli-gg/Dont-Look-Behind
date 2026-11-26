@@ -113,12 +113,14 @@ internal static partial class HotelSmoke
             knocks.Length == 2 && knocks.All(beat => beat.marker != null) &&
             director.ballast != null && director.wallTap != null, "Hotel detail clips, lamps and room markers resolve.");
 
-        // Exercise the normal event scheduler with only one candidate, without waiting for a random walk.
+        // The probe starts outside the wall knock's range, so the fault is selected first.
         var beat = faults[0];
+        var knock = knocks[0];
+        var apparition = director.beats.First(item => item.effect == HorrorEventDirector.Effect.Apparition && item.ambientScare != null);
         var listener = new GameObject("Event selection probe").transform;
         listener.position = beat.marker.position + Vector3.forward * 2f;
         director.playerHead = listener;
-        director.beats = new[] { beat };
+        director.beats = new[] { beat, knock };
         director.tension.Begin();
         director.Begin();
         yield return Await(() => director.EventsPlayed == 1, 8f);
@@ -130,6 +132,17 @@ internal static partial class HotelSmoke
         yield return Await(() => beat.fixture.intensity < rest * 0.68f, 3f);
         yield return Await(() => beat.fixture.intensity > rest * 0.80f, 7f);
         Check(faults[1].fixture.enabled, "A local sag recovers and the neighboring fixture stays on.");
+        listener.position = knock.marker.position + Vector3.forward * 3f;
+        yield return Await(() => director.EventsPlayed == 2, 23f);
+        Check(Vector3.Distance(emitter.transform.position, knock.marker.position) < 0.01f &&
+            emitter.isPlaying, "The hidden room knock plays from the wall using the same spatial source.");
+        if (!HotelOptions.ReducedScares)
+        {
+            apparition.ambientScare.PlayOnce();
+            yield return Await(() => apparition.ambientScare.jumpscareObject.activeSelf, 2f);
+            yield return Await(() => !apparition.ambientScare.jumpscareObject.activeSelf, 3f);
+            Check(true, "An authored apparition appears and clears after its reveal.");
+        }
         SceneManager.LoadScene("GameScene");
         yield return Await(() => Find<HotelDesktopControls>().enabled, 5f);
     }
