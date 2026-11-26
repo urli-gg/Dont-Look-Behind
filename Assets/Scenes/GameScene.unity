@@ -29778,6 +29778,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::HotelXrSession
   deviceEyeHeight: 1.62
+  standingTrim: 0.12
   locomotion: {fileID: 1373153109}
   rightController: {fileID: 1373153108}
   snapTurn: {fileID: 1373153118}

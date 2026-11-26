@@ -18,6 +18,8 @@ using InputDevices = UnityEngine.XR.InputDevices;
 public sealed class HotelXrSession : MonoBehaviour
 {
     [SerializeField, Range(0.9f, 2.1f)] private float deviceEyeHeight = 1.62f;
+    [Tooltip("Standing comfort trim in metres for the physical headset and hands. Zero uses the calibrated pose.")]
+    [SerializeField, Range(0f, 0.2f)] private float standingTrim;
     [SerializeField] private XRBodyTransformer locomotion;
     [SerializeField] private ControllerInputActionManager rightController;
     [SerializeField] private SnapTurnProvider snapTurn;
@@ -31,6 +33,8 @@ public sealed class HotelXrSession : MonoBehaviour
     private TrackedPoseDriver headPose;
     private XRInputModalityManager modality;
     private XRLoader loader;
+    private XRInputSubsystem trackingInput;
+    private bool refreshHeight;
     private Mode mode;
     private bool originRequested;
     private bool ready;
@@ -99,6 +103,7 @@ public sealed class HotelXrSession : MonoBehaviour
 
     private void EnterMode(Mode next, XRLoader activeLoader)
     {
+        ReleaseTrackingInput();
         mode = next;
         loader = activeLoader;
         ready = next == Mode.Desktop;
@@ -131,6 +136,8 @@ public sealed class HotelXrSession : MonoBehaviour
             (supported & TrackingOriginModeFlags.Device) != 0)
             input.TrySetTrackingOriginMode(TrackingOriginModeFlags.Device);
         originRequested = true;
+        trackingInput = input;
+        trackingInput.trackingOriginUpdated += OnTrackingOriginUpdated;
         Debug.Log($"[Hotel XR] Tracking supported={supported}, requested={preferred}, accepted={accepted}.", this);
     }
 
@@ -140,7 +147,7 @@ public sealed class HotelXrSession : MonoBehaviour
         var localOffset = offset.localPosition;
         if (mode == Mode.OpenXR)
         {
-            localOffset.y = (tracking & TrackingOriginModeFlags.Floor) != 0 ? 0f : deviceEyeHeight;
+            localOffset.y = StandingOffset(tracking);
             var forward = Vector3.ProjectOnPlane(origin.Camera.transform.forward, transform.up);
             if (forward.sqrMagnitude > 0.01f)
             {
@@ -154,6 +161,36 @@ public sealed class HotelXrSession : MonoBehaviour
         localOffset.x -= head.x;
         localOffset.z -= head.z;
         offset.localPosition = localOffset;
+    }
+
+    private float StandingOffset(TrackingOriginModeFlags tracking) =>
+        ((tracking & TrackingOriginModeFlags.Floor) != 0 ? 0f : deviceEyeHeight) + standingTrim;
+
+    private void OnTrackingOriginUpdated(XRInputSubsystem _) => refreshHeight = true;
+
+    private void LateUpdate()
+    {
+        if (!refreshHeight || !ready || trackingInput == null)
+            return;
+        var tracking = trackingInput.GetTrackingOriginMode();
+        if (tracking == TrackingOriginModeFlags.Unknown)
+            return;
+        // XROrigin may have reset its shared offset when the runtime recentered.
+        var offset = origin.CameraFloorOffsetObject.transform;
+        var position = offset.localPosition;
+        position.y = StandingOffset(tracking);
+        offset.localPosition = position;
+        refreshHeight = false;
+    }
+
+    private void OnDestroy() => ReleaseTrackingInput();
+
+    private void ReleaseTrackingInput()
+    {
+        if (trackingInput != null)
+            trackingInput.trackingOriginUpdated -= OnTrackingOriginUpdated;
+        trackingInput = null;
+        refreshHeight = false;
     }
 
     public void ApplyTurnMode(bool smooth)
